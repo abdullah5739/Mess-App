@@ -296,7 +296,7 @@ box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
 .bar-lab{font-size:11.5px;color:var(--faint);font-weight:650}
 
 /* login */
-.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(20px + var(--bottom-pad))}
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(104px + var(--bottom-pad))}
 .login-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
 border-radius:22px;box-shadow:0 8px 30px rgba(16,24,40,.07);padding:30px 26px}
 .login-head{text-align:center;margin-bottom:22px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -309,6 +309,10 @@ padding:10px;border-radius:999px;min-height:42px}
 .auth-tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .login-card .btn.block{margin-top:18px}
 .install-row{margin-top:12px}
+.btn.ghost.install-btn{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-d);min-height:52px;font-size:15.5px}
+.btn.ghost.install-btn:active{background:var(--brand-soft)}
+.install-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bar-bg);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 16px calc(10px + var(--bottom-pad))}
+.install-bar-in{max-width:420px;margin:0 auto}
 
 
 /* modal / toast */
@@ -532,7 +536,7 @@ thisMonth:["This month","اس مہینے"],unpaid:["Unpaid reminders","بقای�
 weeklyBills:["Weekly bills for WhatsApp","واٹس ایپ کے لیے ہفتہ وار بل"],
 dailyBills:["Daily bills for WhatsApp","واٹس ایپ کے لیے روزانہ کے بل"],
 monthlyBills:["Monthly bills for WhatsApp","واٹس ایپ کے لیے ماہانہ بل"],
-copyList:["Copy list","فہرست کاپی کریں"],share:["Share","شیئر کریں"],
+copySlip:["Copy slip","پرچی کاپی کریں"],shareSlip:["Share slip","پرچی شیئر کریں"],share:["Share","شیئر کریں"],
 recentCharges:["Recent charges","حالیہ اخراجات"],mealPlan:["Meal plan","کھانے کا منصوبہ"],
 darkMode:["Dark mode","ڈارک موڈ"],language:["Language","زبان"],
 appearance:["Appearance","ظاہری شکل"],save:["Save","محفوظ کریں"],
@@ -587,6 +591,10 @@ var UR_TEXT={
 "Reject":"مسترد کریں","Approve":"منظور کریں","Review":"دیکھیں","Continue":"آگے بڑھیں","Remove":"ہٹائیں",
 "Finalize":"بند کریں","Reopen":"دوبارہ کھولیں","Install":"انسٹال کریں",
 "Install App":"ایپ انسٹال کریں",
+"MessBook is already installed on this phone.":"MessBook اس فون پر پہلے سے انسٹال ہے۔",
+"Slip picture":"پرچی کی تصویر",
+"Long-press the picture to save or share it, or download it below.":"تصویر کو دیر تک دبائیں تاکہ محفوظ یا شیئر کر سکیں، یا نیچے سے ڈاؤن لوڈ کریں۔",
+"Download picture":"تصویر ڈاؤن لوڈ کریں",
 "Install MessBook on this phone for quick access. If no Install App button appears, use the browser menu: Android Chrome → Install app, iPhone Safari → Share → Add to Home Screen.":
 "فوری رسائی کے لیے اس فون پر MessBook انسٹال کریں۔ اگر ایپ انسٹال کریں کا بٹن نہ آئے تو براؤزر مینو استعمال کریں: Android Chrome ← ایپ انسٹال کریں، iPhone Safari ← شیئر ← ہوم اسکرین پر شامل کریں۔",
 "Log in":"لاگ اِن","Log out":"لاگ آؤٹ","Sign in":"لاگ اِن",
@@ -1402,24 +1410,31 @@ return window.matchMedia("(display-mode: standalone)").matches||window.navigator
 }catch(e){return false;}}
 function canInstall(){return !!deferredInstall&&!appInstalled&&!isStandalone();}
 function syncInstallButtons(){
-document.querySelectorAll("[data-install-btn]").forEach(function(el){
-el.classList.toggle("hidden",appInstalled||isStandalone());});}
+/* The Install App option always stays visible, even after installing:
+   tapping it then says the app is already installed. */}
 window.addEventListener("beforeinstallprompt",function(e){
 e.preventDefault();deferredInstall=e;syncInstallButtons();});
 window.addEventListener("appinstalled",function(){
 appInstalled=true;deferredInstall=null;syncInstallButtons();toast("MessBook installed");});
 function installButton(block){
-if(isStandalone()||appInstalled)return "";
-return '<button type="button" class="btn ghost '+(block?"block":"small")+
+return '<button type="button" class="btn ghost install-btn '+(block?"block":"small")+
 '" data-install-btn data-action="install-app">'+
 svgIcon(ICONS.install)+'Install App</button>';
 }
+function installBarHTML(){
+return '<div class="install-bar"><div class="install-bar-in">'+
+installButton(true)+'</div></div>';
+}
 function installCardHTML(){
-if(isStandalone()||appInstalled)return "";
 return '<section class="card"><h2>Install App</h2>'+
-'<div class="toolbar" style="margin-top:0">'+installButton(false)+'</div></section>';
+'<div class="toolbar" style="margin-top:0">'+installButton(true)+'</div></section>';
 }
 function installApp(){
+if(isStandalone()||appInstalled){
+openModal('<h3>Install App</h3><p>MessBook is already installed on this phone.</p>'+
+'<div class="card-actions">'+
+'<button type="button" class="btn small" data-action="modal-cancel">Close</button></div>');
+return;}
 if(!canInstall()){
 /* The browser has not offered its install option yet — iPhone Safari
    never does — so the button stays and only then shows the one step. */
@@ -1708,7 +1723,7 @@ return greet+
 '<div class="hero-row">'+
 '<button type="button" class="btn small" data-action="add-expense-today">'+svgIcon(ICONS.plus)+t("addExpense")+'</button>'+
 '<button type="button" class="btn ghost small" data-action="nav" data-view="attendance">'+t("attendance")+'</button>'+
-'<button type="button" class="btn ghost small" data-action="copy-weekly-bills">'+billsLabel()+'</button>'+
+'<button type="button" class="btn ghost small" data-action="copy-bills-slip">'+billsLabel()+'</button>'+
 '</div></section>'+
 summary3([
 [t("expenses"),money(tot.expenses),t(periodMode==="day"?"today":periodMode==="week"?"thisWeek":"thisMonth")],
@@ -1725,18 +1740,17 @@ summary3([
 todayMealsCard()+
 '<section class="card"><h2>'+t("unpaid")+'</h2>'+
 (dueList.length?'<div class="rows">'+dueList.map(function(x){
-var wa=waLink(x.m,reminderText(x.m,x.b,pr));
 return '<div class="row">'+
 memberRow(x.m,x.m.room?"Room "+esc(x.m.room):"@"+esc(x.m.username))+
 '<div class="amt">'+money(x.b.due)+'<small>'+t("due").toLowerCase()+'</small></div>'+
 '<div class="row-actions">'+
-'<button type="button" class="btn ghost small" data-action="copy-reminder" data-member="'+esc(x.m.id)+'">'+t("copyList")+'</button>'+
-(wa?'<a class="btn small" href="'+esc(wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':"")+
+'<button type="button" class="btn ghost small" data-action="copy-member-slip" data-member="'+esc(x.m.id)+'">'+t("copySlip")+'</button>'+
+'<button type="button" class="btn small" data-action="share-member-slip" data-member="'+esc(x.m.id)+'">'+t("shareSlip")+'</button>'+
 '</div></div>';}).join("")+'</div>'+
-'<div class="toolbar"><button type="button" class="btn ghost small" data-action="copy-unpaid">'+t("unpaid")+' \u00b7 '+t("copyList")+'</button>'+
+'<div class="toolbar"><button type="button" class="btn ghost small" data-action="copy-unpaid">'+t("unpaid")+' \u00b7 '+t("copySlip")+'</button>'+
 '<button type="button" class="btn ghost small" data-action="nav" data-view="billing">'+t("billing")+'</button></div>'
 :'<div class="empty"><b>'+t("allClear")+'</b></div>')+
-'</section>';
+'</section>'+installCardHTML();
 }
 var m=me(),bal=memberBalance(m.id);
 var pc=memberCharges(m.id,pr.start,pr.end);
@@ -1754,7 +1768,8 @@ quick("attendance","attendance",t("myAttendance"))+
 quick("payments","payments",t("submitPayment"))+
 '</div>'+
 todayMealsCard()+
-'<section class="card"><h2>'+t("recentCharges")+'</h2>'+recentCharges(m.id,5)+'</section>';
+'<section class="card"><h2>'+t("recentCharges")+'</h2>'+recentCharges(m.id,5)+'</section>'+
+installCardHTML();
 }
 function recentCharges(memberId,limit){
 var rows=expenseMealsIn("0000-01-01","9999-12-31").slice().reverse()
@@ -2277,20 +2292,19 @@ var dueRows=rows.filter(function(x){return x.b.due>0.5;})
 .sort(function(a,b){return b.b.due-a.b.due;});
 var weeklyCard='<section class="card"><h2>'+billsLabel()+'</h2>'+
 '<div class="toolbar" style="margin-top:0">'+
-'<button type="button" class="btn small" data-action="copy-weekly-bills">'+t("copyList")+'</button>'+
-'<button type="button" class="btn ghost small" data-action="share-weekly-bills">'+t("share")+' (WhatsApp)</button>'+
-'<button type="button" class="btn ghost small" data-action="copy-unpaid">'+t("unpaid")+'</button>'+
+'<button type="button" class="btn small" data-action="copy-bills-slip">'+t("copySlip")+'</button>'+
+'<button type="button" class="btn ghost small" data-action="share-bills-slip">'+t("shareSlip")+'</button>'+
+'<button type="button" class="btn ghost small" data-action="copy-unpaid">'+t("unpaid")+' \u00b7 '+t("copySlip")+'</button>'+
 '</div></section>';
 var reminders=dueRows.length?'<section class="card"><h2>'+t("unpaid")+'</h2><div class="rows">'+
 dueRows.map(function(x){
-var wa=waLink(x.m,reminderText(x.m,x.b,pr));
 return '<div class="row">'+
 memberRow(x.m,(x.m.room?"Room "+esc(x.m.room):"@"+esc(x.m.username))+
 (x.m.phone?" · "+esc(x.m.phone):" · No WhatsApp number"))+
 '<span class="reminder-amt">'+money(x.b.due)+'</span>'+
 '<div class="row-actions">'+
-'<button type="button" class="btn ghost small" data-action="copy-reminder" data-member="'+esc(x.m.id)+'">'+t("copyList")+'</button>'+
-(wa?'<a class="btn small" href="'+esc(wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':"")+
+'<button type="button" class="btn ghost small" data-action="copy-member-slip" data-member="'+esc(x.m.id)+'">'+t("copySlip")+'</button>'+
+'<button type="button" class="btn small" data-action="share-member-slip" data-member="'+esc(x.m.id)+'">'+t("shareSlip")+'</button>'+
 '</div></div>';}).join("")+'</div></section>':"";
 return periodBar(pr)+
 summary3([
@@ -2542,10 +2556,10 @@ menuItem("payments",t("payments"),t("recordPayment"),pending)+
 menuItem("members",t("members"),approvedMembers().length+" "+t("members").toLowerCase(),pendingRequests().length)+
 menuItem("reports",t("reports"),"")+
 menuItem("settings",t("settings"),t("mealPlan")+" \u00b7 "+t("onlineSetup"))+
-'</div>'+prefCardHTML()+(isStandalone()||appInstalled?"":'<div class="menu-list" data-install-btn>'+
+'</div>'+prefCardHTML()+'<div class="menu-list" data-install-btn>'+
 '<button type="button" class="menu-item" data-action="install-app">'+
 '<span class="mic2">'+svgIcon(ICONS.install)+'</span>'+
-'<span class="grow">Install App</span></button></div>')+
+'<span class="grow">Install App</span></button></div>'+
 '<div class="menu-list">'+
 '<button type="button" class="menu-item" data-action="logout">'+
 '<span class="mic2">'+svgIcon(ICONS.logout)+'</span>'+
@@ -2554,10 +2568,10 @@ menuItem("settings",t("settings"),t("mealPlan")+" \u00b7 "+t("onlineSetup"))+
 var m=me();
 return '<div class="menu-list">'+
 menuItem("profile",t("profile"),esc(m.name)+" \u00b7 @"+esc(m.username))+
-'</div>'+prefCardHTML()+(isStandalone()||appInstalled?"":'<div class="menu-list" data-install-btn>'+
+'</div>'+prefCardHTML()+'<div class="menu-list" data-install-btn>'+
 '<button type="button" class="menu-item" data-action="install-app">'+
 '<span class="mic2">'+svgIcon(ICONS.install)+'</span>'+
-'<span class="grow">Install App</span></button></div>')+
+'<span class="grow">Install App</span></button></div>'+
 '<div class="menu-list">'+
 '<button type="button" class="menu-item" data-action="logout">'+
 '<span class="mic2">'+svgIcon(ICONS.logout)+'</span>'+
@@ -2864,7 +2878,7 @@ app.innerHTML='<div class="login"><div class="login-card screen">'+
 'phones straight away \u2014 no URL or key to enter.</p>'+
 mealPlanFormHTML("Continue")+
 '<div class="toolbar"><button type="button" class="btn ghost small" data-action="logout">Log out</button></div>'+
-'</div></div>';
+'</div></div>'+installBarHTML();
 }
 function viewSettings(){
 var s=db.settings.sync;
@@ -2974,7 +2988,7 @@ installCardHTML();
 /* ================= bill slip (receipt card) =================
    The slip is a proper receipt: shown as a card on screen and copied /
    shared as a PNG image of that receipt (paste or send it in WhatsApp),
-   never as plain text unless the phone cannot handle images. It follows
+   never as plain text. It follows
    the selected Daily / Weekly / Monthly period. */
 function slipRange(){return periodRange();}
 function slipTitle(){return periodWord()+" Bill Slip";}
@@ -3127,13 +3141,23 @@ else reject(new Error("image"));
 function slipFileName(d){
 var name=String(d.m.name||"member").replace(/[^\w-]+/g,"-").replace(/^-+|-+$/g,"");
 return "MessBook-Slip-"+(name||"member")+"-"+d.r.start+".png";}
-function copySlip(d){
-var blobP=slipImageBlob(d);
-function textFallback(){
-if(navigator.clipboard&&navigator.clipboard.writeText)
-navigator.clipboard.writeText(slipText(d)).then(
-function(){toast("Slip copied");},function(){toast("Copy failed");});
-else shareText("MessBook — "+slipTitle(),slipText(d));}
+/* Copy and share are always the slip picture (PNG), never plain text.
+   If this phone cannot copy or share an image directly, the picture
+   itself opens so it can be long-pressed, saved or downloaded. */
+var slipPictureUrl=null;
+function showSlipPicture(blob,filename){
+if(slipPictureUrl)try{URL.revokeObjectURL(slipPictureUrl);}catch(e){}
+slipPictureUrl=URL.createObjectURL(blob);
+openModal('<h3>Slip picture</h3>'+
+'<p>Long-press the picture to save or share it, or download it below.</p>'+
+'<img class="big" src="'+slipPictureUrl+'" alt="Slip picture" style="margin-top:12px">'+
+'<div class="card-actions">'+
+'<button type="button" class="btn ghost small" data-action="modal-cancel">Close</button>'+
+'<a class="btn small" href="'+slipPictureUrl+'" download="'+esc(filename)+'">Download picture</a></div>');}
+function copySlipPicture(blobP,filename){
+function pictureFallback(){
+blobP.then(function(b){showSlipPicture(b,filename);},
+function(){toast("Copy failed");});}
 if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
 try{
 navigator.clipboard.write([new ClipboardItem({"image/png":blobP})]).then(
@@ -3142,25 +3166,148 @@ function(){
 blobP.then(function(b){
 return navigator.clipboard.write([new ClipboardItem({"image/png":b})]);
 }).then(function(){toast("Slip image copied — paste it in WhatsApp");},
-textFallback);});
+pictureFallback);});
 return;
 }catch(e){}}
-textFallback();}
-function shareSlip(d){
-slipImageBlob(d).then(function(blob){
+pictureFallback();}
+function shareSlipPicture(blobP,filename,title){
+blobP.then(function(blob){
 var file=null;
-try{file=new File([blob],slipFileName(d),{type:"image/png"});}catch(e){}
+try{file=new File([blob],filename,{type:"image/png"});}catch(e){}
 if(file&&navigator.share&&navigator.canShare&&
 navigator.canShare({files:[file]})){
-navigator.share({files:[file],title:"MessBook — "+slipTitle(),
-text:"MessBook — "+slipTitle()+" · "+d.m.name+" · "+d.r.label})
-.catch(function(err){
-if(!err||err.name!=="AbortError")
-shareText("MessBook — "+slipTitle(),slipText(d));});
+navigator.share({files:[file],title:title}).catch(function(err){
+if(!err||err.name!=="AbortError")showSlipPicture(blob,filename);});
 return;}
-shareText("MessBook — "+slipTitle(),slipText(d));
-}).catch(function(){
-shareText("MessBook — "+slipTitle(),slipText(d));});}
+showSlipPicture(blob,filename);
+}).catch(function(){toast("Copy failed");});}
+function copySlip(d){copySlipPicture(slipImageBlob(d),slipFileName(d));}
+function shareSlip(d){
+shareSlipPicture(slipImageBlob(d),slipFileName(d),
+"MessBook — "+slipTitle());}
+
+/* Bills slip: one receipt picture with every member's bill for the
+   selected Daily / Weekly / Monthly period (or only unpaid members). */
+function billsSlipRows(pr,dueOnly){
+var rows=approvedMembers().filter(function(m){return m.active;}).map(function(m){
+return{m:m,c:memberCharges(m.id,pr.start,pr.end),b:memberBalance(m.id)};});
+if(dueOnly)rows=rows.filter(function(x){return x.b.due>0.5;})
+.sort(function(a,b){return b.b.due-a.b.due;});
+return rows;}
+function billsSlipTitle(dueOnly){
+if(dueOnly)return slipL("Unpaid Reminders","بقایا کی یاد دہانی");
+return slipL(periodWord()+" Bills",
+periodMode==="day"?"روزانہ کے بل":periodMode==="month"?"ماہانہ بل":"ہفتہ وار بل");}
+function billsSlipFileName(pr,dueOnly){
+return "MessBook-"+(dueOnly?"Unpaid":"Bills")+"-Slip-"+pr.start+".png";}
+function billsSlipImageBlob(pr,dueOnly){
+return new Promise(function(resolve,reject){
+try{
+var ur=lang()==="ur",rows=billsSlipRows(pr,dueOnly),tot=totalsIn(pr.start,pr.end);
+var W=760,pad=56,rowH=70;
+var rowsH=Math.max(rows.length,1)*rowH;
+var H=210+42+52+rowsH+24+2*42+104+86;
+var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+var x=cv.getContext("2d");
+var font=function(w,size){return w+" "+size+"px "+
+(ur?'"Noto Nastaliq Urdu",':"")+
+'-apple-system,"Segoe UI",Roboto,Arial,sans-serif';};
+var rr=function(a,b,w,h,r){x.beginPath();
+if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);};
+var fit=function(text,maxW){
+text=String(text);
+if(x.measureText(text).width<=maxW)return text;
+while(text.length>1&&x.measureText(text+"…").width>maxW)text=text.slice(0,-1);
+return text+"…";};
+x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
+x.fillStyle="#0b6b5d";rr(pad,44,W-pad*2,128,22);x.fill();
+x.fillStyle="#ffffff";x.textAlign="center";x.direction="ltr";
+x.font=font("800",44);x.fillText("MessBook",W/2,102);
+x.font=font("600",25);x.globalAlpha=.88;
+x.fillText(billsSlipTitle(dueOnly)+
+(hostelSub()?" · "+db.settings.hostelName:""),W/2,142);
+x.globalAlpha=1;
+var y=210;
+var dash=function(yy){x.save();x.strokeStyle="#c9d2da";x.lineWidth=2;
+x.setLineDash([7,7]);x.beginPath();x.moveTo(pad,yy);
+x.lineTo(W-pad,yy);x.stroke();x.restore();};
+var line=function(label,value,yy,bold){
+x.font=font("600",26);x.fillStyle="#687482";
+x.direction=ur?"rtl":"ltr";
+x.textAlign=ur?"right":"left";x.fillText(label,ur?W-pad:pad,yy);
+x.font=font(bold?"800":"700",27);x.fillStyle="#14202b";
+x.direction="ltr";x.textAlign=ur?"left":"right";
+x.fillText(value,ur?pad:W-pad,yy);};
+line(slipL("Period","مدت"),pr.label,y+=34,true);
+dash(y+=26);
+y+=38;x.font=font("750",21);x.fillStyle="#98a2ad";
+x.direction=ur?"rtl":"ltr";x.textAlign=ur?"right":"left";
+x.fillText(slipL("MEMBER","ممبر"),ur?W-pad:pad,y);
+x.direction="ltr";x.textAlign=ur?"left":"right";
+x.fillText(slipL("DUE","بقایا"),ur?pad:W-pad,y);
+x.strokeStyle="#e5e9ee";x.lineWidth=2;x.beginPath();
+x.moveTo(pad,y+16);x.lineTo(W-pad,y+16);x.stroke();
+if(!rows.length){
+x.font=font("650",27);x.fillStyle="#687482";x.textAlign="center";
+x.direction=ur?"rtl":"ltr";
+x.fillText(dueOnly?slipL("All payments clear","تمام ادائیگیاں مکمل ہیں")
+:slipL("No members yet","ابھی کوئی ممبر نہیں"),W/2,y+62);y+=rowH;}
+rows.forEach(function(r){
+y+=rowH;
+x.font=font("700",27);x.fillStyle="#14202b";
+x.direction=ur?"rtl":"ltr";x.textAlign=ur?"right":"left";
+x.fillText(fit(r.m.name+(r.m.room?" · "+slipL("Room","کمرہ")+" "+r.m.room:""),
+W-pad*2-190),ur?W-pad:pad,y-20);
+x.font=font("600",23);x.fillStyle="#687482";
+x.fillText(fit(slipL("Charges","اخراجات")+" "+money(r.c.total),W-pad*2-190),
+ur?W-pad:pad,y+14);
+var amt=r.b.advance>0.5?money(r.b.advance):money(r.b.due);
+x.font=font("750",28);
+x.fillStyle=r.b.advance>0.5?"#b45309":r.b.due>0.5?"#b42318":"#067647";
+x.direction="ltr";x.textAlign=ur?"left":"right";
+x.fillText(amt,ur?pad:W-pad,y-6);
+x.font=font("650",21);
+x.fillText(r.b.advance>0.5?slipL("advance","پیشگی")
+:r.b.due>0.5?slipL("due","بقایا"):slipL("paid","ادا شدہ"),
+ur?pad:W-pad,y+22);
+x.strokeStyle="#eef1f4";x.lineWidth=2;x.beginPath();
+x.moveTo(pad,y+28);x.lineTo(W-pad,y+28);x.stroke();});
+dash(y+=48);
+line(slipL("Total expenses","کل اخراجات"),money(tot.expenses),y+=42);
+line(slipL("Collected","وصول شدہ"),money(tot.collected),y+=42);
+y+=26;x.fillStyle="#e6f2ef";rr(pad,y,W-pad*2,84,18);x.fill();
+x.fillStyle="#085347";x.font=font("750",24);
+x.direction=ur?"rtl":"ltr";x.textAlign=ur?"right":"left";
+x.fillText(slipL("TOTAL DUE","کل بقایا"),ur?W-pad-24:pad+24,y+53);
+x.font=font("850",40);x.direction="ltr";x.textAlign=ur?"left":"right";
+x.fillText(money(tot.outstanding),ur?pad+24:W-pad-24,y+58);
+y+=84;
+x.font=font("600",22);x.fillStyle="#98a2ad";
+x.direction=ur?"rtl":"ltr";x.textAlign=ur?"right":"left";
+x.fillText("MessBook · "+fmtDate(new Date()),ur?W-pad:pad,y+58);
+x.save();x.translate(ur?pad+86:W-pad-86,y+48);x.rotate(-.07);
+x.strokeStyle=tot.outstanding>0.5?"#b42318":"#067647";
+x.lineWidth=3.5;rr(-82,-26,164,52,12);x.stroke();
+x.fillStyle=x.strokeStyle;x.font=font("850",27);x.textAlign="center";
+x.direction=ur?"rtl":"ltr";
+x.fillText(tot.outstanding>0.5?slipL("DUE","بقایا"):slipL("PAID","ادا شدہ"),0,10);
+x.restore();
+x.globalCompositeOperation="destination-out";
+for(var cx=14;cx<W;cx+=28){
+x.beginPath();x.arc(cx,0,9,0,7);x.fill();
+x.beginPath();x.arc(cx,H,9,0,7);x.fill();}
+x.globalCompositeOperation="source-over";
+if(cv.toBlob)cv.toBlob(function(b){b?resolve(b):reject(new Error("image"));},
+"image/png");
+else reject(new Error("image"));
+}catch(e){reject(e);}});}
+function copyBillsSlip(dueOnly){
+var pr=periodRange();
+copySlipPicture(billsSlipImageBlob(pr,dueOnly),billsSlipFileName(pr,dueOnly));}
+function shareBillsSlip(dueOnly){
+var pr=periodRange();
+shareSlipPicture(billsSlipImageBlob(pr,dueOnly),billsSlipFileName(pr,dueOnly),
+"MessBook — "+billsSlipTitle(dueOnly));}
 function viewSlip(){
 var d=slipData(slipMemberId);
 if(!d.m){slipMemberId=null;return viewDashboard(periodRange());}
@@ -3223,8 +3370,7 @@ app.innerHTML=
 '<p class="hint" id="approval-status" style="text-align:center;margin-top:10px">'+esc(approvalStatusText())+'</p>'+
 '<button type="button" class="btn block" id="check-approval-btn" data-action="check-approval"'+(approvalCheckBusy?" disabled":"")+'>'+(approvalCheckBusy?"Checking\u2026":t("checkAgain"))+'</button>'+
 '<button type="button" class="btn ghost block" data-action="logout" style="margin-top:10px">'+t("logout")+'</button>'+
-(installButton(true)?'<div class="install-row">'+installButton(true)+'</div>':"")+
-'</div></div>';
+'</div></div>'+installBarHTML();
 }
 function onlineAuthAvailable(){return syncConfigured();}
 function loginSource(){
@@ -3302,8 +3448,7 @@ form+
 (onlineAuthAvailable()||online
 ?'<div style="text-align:center"><button type="button" class="textbtn" data-action="auth-source" data-source="'+(online?"local":"online")+'">'+
 (online?"Use device (offline) account":"Use online account (email)")+'</button></div>':"")+
-(installButton(true)?'<div class="install-row">'+installButton(true)+'</div>':"")+
-'</div></div>';
+'</div></div>'+installBarHTML();
 }
 function renderForceAdminPassword(){
 app.innerHTML='<div class="login"><div class="login-card screen">'+
@@ -3318,7 +3463,7 @@ app.innerHTML='<div class="login"><div class="login-card screen">'+
 '<input id="force-confirm" name="confirm" type="password" aria-label="Confirm password" required autocomplete="new-password">'+
 '<button class="btn block" type="submit">Save password</button></form>'+
 '<div class="toolbar"><button type="button" class="btn ghost small" data-action="logout">Log out</button></div>'+
-'</div></div>';
+'</div></div>'+installBarHTML();
 var f=document.getElementById("force-next");if(f)f.focus();
 }
 
@@ -4411,23 +4556,19 @@ save(false);renderKeepScroll();}
 else if(a==="voice-expense-home"&&isAdmin()){
 expDate=todayKey();goTo("expenses");
 setTimeout(function(){startVoice();},450);}
-else if(a==="copy-weekly-bills"&&isAdmin())
-copyText(weeklyBillsText(periodRange()),billsLabel()+" \u2713");
-else if(a==="share-weekly-bills"&&isAdmin())
-shareText("MessBook \u2014 "+periodWord()+" Bills",weeklyBillsText(periodRange()));
-else if(a==="copy-unpaid"&&isAdmin())
-copyText(unpaidText(periodRange()),t("unpaid")+" \u2713");
+else if(a==="copy-bills-slip"&&isAdmin())copyBillsSlip(false);
+else if(a==="share-bills-slip"&&isAdmin())shareBillsSlip(false);
+else if(a==="copy-unpaid"&&isAdmin())copyBillsSlip(true);
 else if(a==="remove-photo"){
 var pm=memberById(el.getAttribute("data-member"));
 if(pm&&(isAdmin()||pm.id===session.memberId)){
 pm.photo="";pm.updatedAt=Date.now();save();renderKeepScroll();}}
-else if(a==="copy-reminder"&&isAdmin()){
-var rm2=memberById(el.getAttribute("data-member"));
-if(rm2){var rtxt=reminderText(rm2,memberBalance(rm2.id),periodRange());
-if(navigator.clipboard&&navigator.clipboard.writeText)
-navigator.clipboard.writeText(rtxt).then(function(){toast("WhatsApp message copied");},
-function(){shareText("MessBook reminder",rtxt);});
-else shareText("MessBook reminder",rtxt);}}
+else if(a==="copy-member-slip"&&isAdmin()){
+var cmid=el.getAttribute("data-member");
+if(memberById(cmid))copySlip(slipData(cmid));}
+else if(a==="share-member-slip"&&isAdmin()){
+var smid=el.getAttribute("data-member");
+if(memberById(smid))shareSlip(slipData(smid));}
 else if(a==="test-connection"&&isAdmin())testConnection();
 else if(a==="reset-sync-default"&&isAdmin()){
 if(db.settings.sync.url!==DEFAULT_SYNC.url)clearSupaAuth();
