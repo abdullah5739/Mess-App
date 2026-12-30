@@ -296,7 +296,7 @@ box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
 .bar-lab{font-size:11.5px;color:var(--faint);font-weight:650}
 
 /* login */
-.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(104px + var(--bottom-pad))}
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(28px + var(--bottom-pad))}
 .login-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
 border-radius:22px;box-shadow:0 8px 30px rgba(16,24,40,.07);padding:30px 26px}
 .login-head{text-align:center;margin-bottom:22px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -308,11 +308,9 @@ border-radius:22px;box-shadow:0 8px 30px rgba(16,24,40,.07);padding:30px 26px}
 padding:10px;border-radius:999px;min-height:42px}
 .auth-tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .login-card .btn.block{margin-top:18px}
-.install-row{margin-top:12px}
+.install-row{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .btn.ghost.install-btn{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-d);min-height:52px;font-size:15.5px}
 .btn.ghost.install-btn:active{background:var(--brand-soft)}
-.install-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bar-bg);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 16px calc(10px + var(--bottom-pad))}
-.install-bar-in{max-width:420px;margin:0 auto}
 
 
 /* modal / toast */
@@ -1092,7 +1090,9 @@ db.settings.sync.anonKey=DEFAULT_SYNC.anonKey;}
 if(!db.settings.sync.deviceId)db.settings.sync.deviceId=uid();
 if(!db.settings.hostelName||db.settings.hostelName==="Hostel Mess"||
 db.settings.hostelName==="Hostel Mess Management System"||
-db.settings.hostelName==="Mess App")db.settings.hostelName="MessBook";
+db.settings.hostelName==="Mess App"||
+/^(breakfast|lunch|dinner)( only)?$|^(lunch|breakfast) \+ dinner$/i.test(
+String(db.settings.hostelName).trim()))db.settings.hostelName="MessBook";
 db.settings.logoText=String(db.settings.logoText||"M").slice(0,4);
 db.settings.lang=db.settings.lang==="ur"?"ur":"en";
 db.settings.theme=db.settings.theme==="dark"?"dark":"light";
@@ -1421,9 +1421,11 @@ return '<button type="button" class="btn ghost install-btn '+(block?"block":"sma
 '" data-install-btn data-action="install-app">'+
 svgIcon(ICONS.install)+'Install App</button>';
 }
-function installBarHTML(){
-return '<div class="install-bar"><div class="install-bar-in">'+
-installButton(true)+'</div></div>';
+function installRowHTML(){
+/* Always rendered inside the card, at its bottom — never hidden behind
+   the browser chrome or waiting on beforeinstallprompt. Tapping it
+   installs when the browser allows, otherwise shows the one step. */
+return '<div class="install-row">'+installButton(true)+'</div>';
 }
 function installCardHTML(){
 return '<section class="card"><h2>Install App</h2>'+
@@ -1462,7 +1464,8 @@ if(window.top!==window.self)return;
    In a lone single-file copy there is no sw.js, so this quietly does
    nothing and the app simply runs online. */
 fetch("sw.js",{method:"HEAD"}).then(function(r){
-if(r&&r.ok)return navigator.serviceWorker.register("sw.js");
+if(r&&r.ok)return navigator.serviceWorker.register("sw.js")
+.then(function(reg){if(reg&&reg.update)reg.update();});
 }).catch(function(){});
 }catch(e){}}
 
@@ -1582,8 +1585,11 @@ var ur=lang()==="ur";
 document.documentElement.setAttribute("lang",ur?"ur":"en");
 document.documentElement.setAttribute("dir",ur?"rtl":"ltr");}catch(e){}}
 function hostelSub(){
-return db.settings.hostelName&&db.settings.hostelName!=="MessBook"
-?esc(db.settings.hostelName):"";}
+/* No meal word ever sits under the MessBook name. */
+var n=String(db.settings.hostelName||"").trim();
+if(!n||n==="MessBook"||
+/^(breakfast|lunch|dinner)( only)?$|^(lunch|breakfast) \+ dinner$/i.test(n))return "";
+return esc(n);}
 function render(){
 applyTheme();
 if(session&&session.role==="member"&&!me()){
@@ -2878,7 +2884,7 @@ app.innerHTML='<div class="login"><div class="login-card screen">'+
 'phones straight away \u2014 no URL or key to enter.</p>'+
 mealPlanFormHTML("Continue")+
 '<div class="toolbar"><button type="button" class="btn ghost small" data-action="logout">Log out</button></div>'+
-'</div></div>'+installBarHTML();
+installRowHTML()+'</div></div>';
 }
 function viewSettings(){
 var s=db.settings.sync;
@@ -3370,7 +3376,7 @@ app.innerHTML=
 '<p class="hint" id="approval-status" style="text-align:center;margin-top:10px">'+esc(approvalStatusText())+'</p>'+
 '<button type="button" class="btn block" id="check-approval-btn" data-action="check-approval"'+(approvalCheckBusy?" disabled":"")+'>'+(approvalCheckBusy?"Checking\u2026":t("checkAgain"))+'</button>'+
 '<button type="button" class="btn ghost block" data-action="logout" style="margin-top:10px">'+t("logout")+'</button>'+
-'</div></div>'+installBarHTML();
+installRowHTML()+'</div></div>';
 }
 function onlineAuthAvailable(){return syncConfigured();}
 function loginSource(){
@@ -3448,7 +3454,7 @@ form+
 (onlineAuthAvailable()||online
 ?'<div style="text-align:center"><button type="button" class="textbtn" data-action="auth-source" data-source="'+(online?"local":"online")+'">'+
 (online?"Use device (offline) account":"Use online account (email)")+'</button></div>':"")+
-'</div></div>'+installBarHTML();
+installRowHTML()+'</div></div>';
 }
 function renderForceAdminPassword(){
 app.innerHTML='<div class="login"><div class="login-card screen">'+
@@ -3463,7 +3469,7 @@ app.innerHTML='<div class="login"><div class="login-card screen">'+
 '<input id="force-confirm" name="confirm" type="password" aria-label="Confirm password" required autocomplete="new-password">'+
 '<button class="btn block" type="submit">Save password</button></form>'+
 '<div class="toolbar"><button type="button" class="btn ghost small" data-action="logout">Log out</button></div>'+
-'</div></div>'+installBarHTML();
+installRowHTML()+'</div></div>';
 var f=document.getElementById("force-next");if(f)f.focus();
 }
 
